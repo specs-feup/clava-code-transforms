@@ -1,0 +1,76 @@
+name: Recover Stable Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag'
+        required: true
+        type: string
+      run_id:
+        description: 'Original release workflow run ID'
+        required: true
+        type: string
+      run_attempt:
+        description: 'Original release workflow attempt'
+        required: true
+        default: '1'
+        type: string
+
+concurrency:
+  group: clava-code-transforms-release
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out recovery scripts
+        uses: actions/checkout@v4
+        with:
+          path: recovery
+
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+          path: release
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: recovery/.nvmrc
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Retrieve retained release artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_RUN_ID: ${{ inputs.run_id }}
+          RELEASE_RUN_ATTEMPT: ${{ inputs.run_attempt }}
+        working-directory: release
+        run: |
+          set -eu
+          case "$RELEASE_RUN_ID" in ''|*[!0-9]*) echo "Invalid run ID" >&2; exit 1 ;; esac
+          case "$RELEASE_RUN_ATTEMPT" in ''|*[!0-9]*) echo "Invalid run attempt" >&2; exit 1 ;; esac
+          DEFAULT_BRANCH=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          RUN_PATH=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RELEASE_RUN_ID" --jq .path)
+          RUN_SOURCE=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$RELEASE_RUN_ID" --jq .head_sha)
+          test "$RUN_PATH" = ".github/workflows/release.yml"
+          test "$RUN_SOURCE" = "$(git rev-parse HEAD^)"
+          gh run download "$RELEASE_RUN_ID" \
+            --name "stable-release-${RELEASE_RUN_ID}-${RELEASE_RUN_ATTEMPT}" \
+            --dir release-artifacts
+
+      - name: Recover or verify publication
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        working-directory: release
+        run: sh "$GITHUB_WORKSPACE/recovery/scripts/recover-stable.sh"

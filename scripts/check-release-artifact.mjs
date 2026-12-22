@@ -23,4 +23,4 @@ const integrity = `sha512-${createHash("sha512").update(readFileSync(tarball)).d
 if (integrity !== pack.integrity) {
     throw new Error("Retained tarball integrity does not match pack.json");
 }
-console.log(tarball);
+console.log(`./${tarball}`);

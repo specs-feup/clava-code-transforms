@@ -165,7 +165,7 @@ describePosix("nightly release preflight", () => {
                 '    if [ -f "$PUBLISHED_FILE" ]; then printf "%s\\n" "$PUBLISHED_VERSIONS"; else printf "%s\\n" "$REGISTRY_VERSIONS"; fi ;;',
                 '  "view @example/transforms@"*" dist.integrity --json")',
                 '    printf "%s\\n" "$PUBLISHED_INTEGRITY" ;;',
-                '  "publish release-artifacts/package.tgz --tag nightly --access public")',
+                '  "publish ./release-artifacts/package.tgz --tag nightly --access public")',
                 '    [ "${FAIL_PUBLISH:-}" != "1" ] || exit 23',
                 '    : > "$PUBLISHED_FILE" ;;',
                 '  "--no-git-tag-version version "*) exit 0 ;;',
@@ -293,13 +293,13 @@ describePosix("nightly release preflight", () => {
         const callsFile = path.join(tempDir, "calls");
         const calls = fs.existsSync(callsFile) ? fs.readFileSync(callsFile, "utf8") : "";
 
-        expect(calls.includes("publish release-artifacts/package.tgz --tag nightly --access public")).toBe(publishExpected);
+        expect(calls.includes("publish ./release-artifacts/package.tgz --tag nightly --access public")).toBe(publishExpected);
         expect(result.status).toBe(status);
         if (_reason === "successful publish") {
             expect(calls.trim().split("\n")).toEqual([
                 "view @example/transforms dist-tags --json",
                 "view @example/transforms versions --json",
-                "publish release-artifacts/package.tgz --tag nightly --access public",
+                "publish ./release-artifacts/package.tgz --tag nightly --access public",
                 "view @example/transforms dist-tags --json",
                 `view @example/transforms@${candidate} dist.integrity --json`,
             ]);
@@ -310,7 +310,7 @@ describePosix("nightly release preflight", () => {
         const result = run("sh", [path.resolve("scripts/recover-nightly.sh")], {});
         expect(result.status).toBe(0);
         expect(fs.readFileSync(path.join(tempDir, "calls"), "utf8"))
-            .toContain("publish release-artifacts/package.tgz --tag nightly");
+            .toContain("publish ./release-artifacts/package.tgz --tag nightly");
     });
 
     it("verifies an existing nightly without publishing it again", () => {
@@ -389,7 +389,7 @@ describePosix("stable publication", () => {
         expect(fs.readFileSync(callsFile, "utf8").trim().split("\n")).toEqual([
             "view @example/transforms dist-tags.latest --json",
             "view @example/transforms versions --json",
-            "publish release-artifacts/package.tgz --tag latest --access public",
+            "publish ./release-artifacts/package.tgz --tag latest --access public",
         ]);
     });
 

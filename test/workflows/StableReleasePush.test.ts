@@ -159,7 +159,7 @@ describePosix("stable release push", () => {
         expect(push().status).toBe(0);
         const result = recover();
         expect(result.status).toBe(0);
-        expect(fs.readFileSync(env.CALLS_FILE!, "utf8")).toContain("publish release-artifacts/package.tgz");
+        expect(fs.readFileSync(env.CALLS_FILE!, "utf8")).toContain("publish ./release-artifacts/package.tgz");
     });
 
     it("verifies an already-published artifact without republishing", () => {

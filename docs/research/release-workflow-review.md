@@ -131,6 +131,10 @@ checks.
   publishes only if the version is absent; otherwise it verifies the exact
   retained tarball and channel. Conflicts or uncertain responses require
   investigation. Never overwrite an immutable version or Git tag.
+  Alternatively, dispatch the **Recover Stable Release** workflow with the
+  release tag, original run ID and attempt. It checks the original workflow
+  provenance, retrieves the retained artifact, and runs the current recovery
+  scripts against the unchanged tagged release checkout.
 - **Publish succeeded but tag verification failed:** inspect the exact
   version, artifact integrity, all stable versions, and current dist-tags.
   Only after confirming the artifact and coordinated publisher state should a
