@@ -48,6 +48,15 @@ jobs:
           node-version-file: recovery/.nvmrc
           registry-url: 'https://registry.npmjs.org/'
 
+      - name: Verify npm authentication
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if ! npm whoami >/dev/null 2>&1; then
+            echo "::error::NPM_TOKEN could not authenticate to the npm registry"
+            exit 1
+          fi
+
       - name: Retrieve retained release artifact
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
