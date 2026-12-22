@@ -1,8 +1,17 @@
 ##### User-added #####
 woven_code/
 /dist
-/docs
-package-lock.json
+/docs/generated/
+/output/
+/test_output_*/
+/release-artifacts/
+
+# Machine-local modernization and validation state
+/.tsupgrader/
+/.github/modernize/.memory/
+/.github/modernize/.runtime/
+/.github/modernize/assessment/
+/.github/modernize/reports/
 
 # Extensions
 ltex.dictionary.*
@@ -80,7 +89,9 @@ typings/
 
 # dotenv environment variables file
 .env
-.env.test
+.env.*
+!.env.example
+!.env.*.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

@@ -1,0 +1,3 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Benchmark3DRendering should successfully apply transformations without throwing 1`] = `{}`;

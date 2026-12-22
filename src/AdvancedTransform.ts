@@ -108,7 +108,10 @@ export abstract class AdvancedTransform {
 
     protected rebuildAfterTransform(): boolean {
         try {
-            Clava.rebuild();
+            if (!Clava.rebuild()) {
+                this.logError(`Error rebuilding code after applying ${this.transformName}`);
+                return false;
+            }
         } catch (e) {
             this.logError(`Error rebuilding code after applying ${this.transformName}`);
             console.log(e);
@@ -119,13 +122,11 @@ export abstract class AdvancedTransform {
     }
 
     protected isStructPointer(retVarType: Type) {
-        if (retVarType instanceof PointerType) {
-            const pointee = retVarType.pointee;
-            if (pointee instanceof TypedefType) {
-                const baseType = pointee.desugarAll;
-                if ((baseType instanceof TagType) && (baseType.decl.code.includes("struct"))) {
-                    return true;
-                }
+        if (retVarType.joinPointType === "pointerType") {
+            const pointee = (retVarType as any).pointee;
+            const baseType = pointee.desugarAll;
+            if ((baseType.joinPointType === "tagType") && (baseType.decl.code.includes("struct"))) {
+                return true;
             }
         }
         return false;

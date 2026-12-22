@@ -3,6 +3,8 @@
   "exclude": ["node_modules", "**/*.spec.ts", "**/*.test.ts"],
   "compilerOptions": {
     "rootDir": ".",
+    "types": ["node", "jest"],
+    "isolatedModules": true,
     "outDir": "dist",
     "target": "ES2022",
     "module": "NodeNext",
