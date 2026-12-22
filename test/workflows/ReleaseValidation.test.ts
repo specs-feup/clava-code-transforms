@@ -12,6 +12,7 @@ const checks = [
     "test -- --runInBand",
 ];
 const script = path.resolve("scripts/validate-release.sh");
+const describePosix = process.platform === "win32" ? describe.skip : describe;
 
 describe("release validation", () => {
     let tempDir: string;
@@ -135,7 +136,7 @@ describe("release validation", () => {
     });
 });
 
-describe("nightly release preflight", () => {
+describePosix("nightly release preflight", () => {
     const script = path.resolve("scripts/check-nightly.mjs");
     const candidate = "1.2.0-nightly.20261222140000.100.1";
     let tempDir: string;
@@ -332,7 +333,7 @@ describe("nightly release preflight", () => {
     });
 });
 
-describe("stable publication", () => {
+describePosix("stable publication", () => {
     let tempDir: string;
 
     beforeEach(() => {
@@ -435,7 +436,7 @@ describe("stable publication", () => {
     });
 });
 
-describe("stable version preparation", () => {
+describePosix("stable version preparation", () => {
     let tempDir: string;
 
     beforeEach(() => {

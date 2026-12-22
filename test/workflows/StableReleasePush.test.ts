@@ -4,7 +4,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-describe("stable release push", () => {
+const describePosix = process.platform === "win32" ? describe.skip : describe;
+
+describePosix("stable release push", () => {
     let tempDir: string;
     let project: string;
     let remote: string;
