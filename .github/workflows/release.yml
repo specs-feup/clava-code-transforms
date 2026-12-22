@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   publish-release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write # Needed to push version bump commit and tags

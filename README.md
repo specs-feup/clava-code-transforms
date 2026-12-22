@@ -38,6 +38,8 @@ tests. Benchmarks are not included in that workflow.
 Release workflows run the same checks before pushing or publishing. Release
 versioning and recovery safeguards are still being modernized; see the
 [release workflow review](docs/research/release-workflow-review.md).
+Linux workflows use Ubuntu 24.04 because Clava's bundled parser requires
+`libxml2.so.2`, which is not available on the Ubuntu 26.04 runner.
 
 The initial ESLint configuration checks a focused set of correctness rules; it
 does not yet enforce unused declarations or the TypeScript recommended rules.
