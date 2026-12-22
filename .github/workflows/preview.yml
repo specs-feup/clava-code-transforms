@@ -1,0 +1,82 @@
+name: Preview Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: true
+        default: 'prerelease'
+        type: choice
+        options:
+          - prerelease
+          - preminor
+          - premajor
+
+concurrency:
+  group: clava-code-transforms-release
+  cancel-in-progress: false
+
+jobs:
+  publish-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # Needed to push version bump commit and tags
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify default branch
+        run: |
+          DEFAULT_BRANCH=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)
+          test "$(git rev-parse --abbrev-ref HEAD)" = "$DEFAULT_BRANCH"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Configure Git User
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate base
+        run: sh scripts/validate-release.sh
+
+      - name: Prepare preview version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          case "$BUMP" in
+            prerelease|preminor|premajor) ;;
+            *) echo "Invalid preview bump: $BUMP" >&2; exit 1 ;;
+          esac
+          npm version "$BUMP" --preid=preview -m "chore: release preview %s"
+
+      - name: Validate release
+        run: sh scripts/validate-release.sh
+
+      - name: Push Git changes
+        run: git push --follow-tags
+
+      - name: Publish Preview to NPM
+        run: npm publish --tag preview --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

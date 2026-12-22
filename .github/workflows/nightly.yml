@@ -1,0 +1,78 @@
+name: Nightly Build
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # Every day at 6:00 AM UTC
+  workflow_dispatch:
+
+concurrency:
+  group: clava-code-transforms-release
+  cancel-in-progress: false
+
+jobs:
+  publish-nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify default branch
+        run: |
+          DEFAULT_BRANCH=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate release
+        run: sh scripts/validate-release.sh
+
+      - name: Generate nightly version
+        id: version
+        run: |
+          sh scripts/prepare-nightly.sh
+          NIGHTLY_VERSION=$(node -p "require('./package.json').version")
+          echo "nightly_version=${NIGHTLY_VERSION}" >> $GITHUB_OUTPUT
+
+      - name: Revalidate nightly package
+        run: sh scripts/validate-release.sh
+
+      - name: Pack and retain nightly
+        run: |
+          mkdir -p release-artifacts
+          npm pack --pack-destination release-artifacts --json > release-artifacts/pack.json
+          git rev-parse HEAD > release-artifacts/source-commit.txt
+          node scripts/check-release-artifact.mjs
+
+      - name: Retain nightly artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-artifacts/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Nightly to NPM
+        run: sh scripts/publish-nightly.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
