@@ -1,6 +1,6 @@
 # Clava Code Transforms
 
-[![Validation](https://github.com/specs-feup/clava-code-transforms/actions/workflows/validate.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/validate.yml) [![Preview](https://github.com/specs-feup/clava-code-transforms/actions/workflows/preview.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/preview.yml) [![Nightly](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly.yml)
+[![CI](https://github.com/specs-feup/clava-code-transforms/actions/workflows/main.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/main.yml) [![Validation](https://github.com/specs-feup/clava-code-transforms/actions/workflows/validate.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/validate.yml) [![Preview](https://github.com/specs-feup/clava-code-transforms/actions/workflows/preview.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/preview.yml) [![Nightly](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly.yml)
 
 A set of advanced code transformations for the [Clava C/C++ source-to-source compiler](https://github.com/specs-feup/clava).
 
@@ -90,17 +90,14 @@ Numbered stable releases are manual. The first modernized release targets
 `1.9.0`; later releases can select a patch, minor, or major bump. This 1.x
 release intentionally includes the approved breaking default-strategy and
 failure-reporting changes, an exception to SemVer compatibility expectations.
-Consumers who cannot migrate should pin a compatible earlier version. Any other
-breaking changes still require approval. The workflow enforces a `1.9.0`
-minimum and
-validates and packs the release, pushes a commit and tag,
+The user has accepted breaking changes for this release. The workflow enforces
+a `1.9.0` minimum, validates and packs the release, pushes a commit and tag,
 then publishes under `latest`. Preflight checks published stable versions and
 Git tags, rechecks the registry before pushing and publishing, and pushes the
 commit and tag atomically. Both channels retain the exact tarball and npm pack
 metadata as a workflow artifact for 30 days. Publication failures and failed
-registry verification are reported as failures. Hosted verification and review
-of any other breaking changes remain outstanding; do not treat these workflows
-as release-ready. The full design and recovery steps are recorded in
+registry verification are reported as failures. Hosted verification remains
+outstanding; do not treat these workflows as release-ready. The full design and recovery steps are recorded in
 [release workflow review](docs/research/release-workflow-review.md).
 
 To recover an uncertain publish, download the original workflow artifact into
@@ -138,6 +135,7 @@ This package provides the following transformations and analysis passes:
   * Function-pointer specialization (experimental)
 * Loop-level transformations
   * Loop iteration count annotation
+  * Vector reduction simplification
 * C/C++ amalgamation
 
 See the [transformation inventory](docs/research/transformation-inventory.md)

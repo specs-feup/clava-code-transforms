@@ -62,7 +62,7 @@ Registry state is rechecked before Git push and before publication. The exact
 tarball and npm pack metadata are retained for 30 days; publication verifies
 the registry's integrity and `latest`. Recovery checks the remote tag and
 branch before publishing an absent version or verifying an existing one.
-Hosted verification and review of any other breaking changes remain pending.
+Hosted verification remains pending; the user has accepted breaking changes.
 Passing validation alone does not make the release process safe. All channels
 rely on coordinated publishers: npm
 dist-tag updates have no compare-and-swap, so external publishers can race the
@@ -99,8 +99,8 @@ checks.
    particular, do not release `1.2.1` from this worktree. The user chose
    `1.9.0` for the documented breaking default and failure-reporting changes,
    accepting an exception to SemVer compatibility expectations; the preparation
-   script requires at least `1.9.0`. Other breaking changes still require
-   approval. Ensure manifest,
+   script requires at least `1.9.0`. The user accepts breaking changes for this
+   release. Ensure manifest,
    lockfile, Git commit/tag, and packed tarball all identify the same version
    and source. Validate the versioned tree and retain the exact packed tarball
    and its integrity metadata for retry.

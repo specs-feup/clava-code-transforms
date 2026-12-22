@@ -1,6 +1,6 @@
 {
   "name": "@specs-feup/clava-code-transforms",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Tiago Lascasas Santos <tiagolascasas@outlook.com> (https://tiagolascasas.dev)",
   "description": "A set of advanced C/C++ code transformations for Clava",
   "type": "module",
@@ -17,6 +17,9 @@
     "docs": "typedoc",
     "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --max-old-space-size=8192\" jest --testPathIgnorePatterns=test/benchmarks --detectOpenHandles --forceExit",
     "test:bench": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --max-old-space-size=8192\" jest test/benchmarks --detectOpenHandles --forceExit",
+    "test:vrs": "npm test -- --runInBand test/VectorReduce.test.ts",
+    "test:full-vrs-partial": "npm run build && npx clava classic dist/test/TestVectorReduce.js -j -p inputs/vectorreduce/SimplePartial.c -o dist/ && gcc -o dist/vrs-simple-partial-ori inputs/vectorreduce/SimplePartial.c && gcc -o dist/vrs-simple-partial-mod dist/woven_code/SimplePartial.c && echo 'original SimplePartial: ' && dist/vrs-simple-partial-ori && echo 'modified SimplePartial: ' && dist/vrs-simple-partial-mod",
+    "test:full-vrs-complete": "npm run build && npx clava classic dist/test/TestVectorReduce.js -j -p inputs/vectorreduce/SimpleComplete.c -o dist/ && gcc -o dist/vrs-simple-complete-ori inputs/vectorreduce/SimpleComplete.c && gcc -o dist/vrs-simple-complete-mod dist/woven_code/SimpleComplete.c && echo 'original SimpleComplete: ' && dist/vrs-simple-complete-ori && echo 'modified SimpleComplete: ' && dist/vrs-simple-complete-mod",
     "check:package": "node scripts/check-package-contents.mjs",
     "clean:build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "clean": "rm -rf node_modules dist/ woven_code/ output/"
@@ -40,6 +43,7 @@
     "./Outliner": "./dist/src/Outliner.js",
     "./ScopeFlattener": "./dist/src/ScopeFlattener.js",
     "./StructFlattener": "./dist/src/StructFlattener.js",
+    "./VectorReduceSimplification": "./dist/src/VectorReduceSimplification.js",
     "./Voidifier": "./dist/src/Voidifier.js"
   },
   "files": [
@@ -49,7 +53,8 @@
   "dependencies": {
     "@specs-feup/clava": "^3.5.3",
     "@specs-feup/lara": "^3.5.2",
-    "chalk": "^6.0.1"
+    "chalk": "^6.0.1",
+    "yocto-queue": "^1.2.2"
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2",

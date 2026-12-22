@@ -10,8 +10,8 @@ First establish a minimal trustworthy Node 22 baseline, then upgrade all direct
 dependencies to the newest mutually compatible versions before broader cleanup.
 Afterward, maintain the flat source layout and make nightly and numbered npm
 releases reliable and gated.
-Preserve the current worktree and obtain approval before shipping incompatible
-public API or behavior changes.
+Preserve the current worktree. The user accepts breaking public API and behavior
+changes for the upcoming release.
 
 **Scope adjustment, 2026-12-22:** Prioritize a reliable modernization platform
 over expanded test coverage. Keep the existing standard suite, constitutional
@@ -55,20 +55,18 @@ authorized by this plan execution.
   Hosted verification remains open.
 - [ ] T024 [Plan:5.2] Verify the packed package exports and release gates; review
   dependency blockers, focused release failure-path checks, recovery procedures,
-  and compatibility notes. Confirm the already-authorized default change's
-  release/migration policy and obtain approval for any other breaking changes
-  before release. The user chose 1.9.0 for the documented breaking default and
-  failure-reporting changes, explicitly accepting a 1.x SemVer compatibility
-  exception; the stable workflow requires at least 1.9.0.
-  Other breaking changes still require approval. A package dry-run check verifies
+  and compatibility notes. The user accepts breaking changes and chose 1.9.0,
+  explicitly accepting a 1.x SemVer compatibility exception; the stable
+  workflow requires at least 1.9.0. A package dry-run check verifies
   built modules, all export paths, declarations and source-map references, and
-  rejects stale generated files. A clean local tarball was extracted into a separate consumer; all 19
-  exports type-checked and loaded with Clava initialized. `clean:build` removes
+  rejects stale generated files. A clean local tarball was extracted into a
+  separate consumer; the 19 exports then present type-checked and loaded with
+  Clava initialized. The merged package now has 20 exports. `clean:build` removes
   build output without removing dependencies; the existing local `dist/src`
   contains stale files and was not cleaned. Local fake-registry checks cover
   artifact integrity and release recovery. The complete release gate passed
-  locally in an isolated clean-output copy (24 suites, 140 tests). Hosted
-  verification and review of any other breaking changes remain open.
+  locally after a clean install of the merged tree (28 suites, 156 tests). Hosted
+  verification remains open.
 
 ## Completed task history
 
