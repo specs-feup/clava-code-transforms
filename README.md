@@ -1,8 +1,67 @@
 # Clava Code Transforms
 
-[![Latest Build](https://github.com/specs-feup/clava-code-transforms/actions/workflows/latest-on-main.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/latest-on-main.yml) [![Staging Build](https://github.com/specs-feup/clava-code-transforms/actions/workflows/staging-on-main.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/staging-on-main.yml) [![Nightly Build](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly-on-main.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly-on-main.yml)
+[![Validation](https://github.com/specs-feup/clava-code-transforms/actions/workflows/validate.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/validate.yml) [![Preview](https://github.com/specs-feup/clava-code-transforms/actions/workflows/preview.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/preview.yml) [![Nightly](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly.yml/badge.svg)](https://github.com/specs-feup/clava-code-transforms/actions/workflows/nightly.yml)
 
 A set of advanced code transformations for the [Clava C/C++ source-to-source compiler](https://github.com/specs-feup/clava).
+
+This README describes the current worktree; the published npm package may
+provide different exports or behavior.
+
+## Development prerequisites
+
+Use Node.js 22.13 or newer within the Node 22 line for development (`nvm use`
+reads `.nvmrc`) and a JDK. ESLint 10 requires at least Node 22.13. The existing
+test suite has been exercised with OpenJDK 25; the Java bridge is a native Node
+module and must be built for the Node and JDK installation in use. Clava also
+requires its native AST dumper and a C/C++ compiler. Network access may be
+needed on the first run to download Clava's native resources.
+
+In a standalone checkout, install the locked dependencies with `npm ci`, then
+run `npm run build`, `npm run check:package`, `npm run typecheck`, `npm run typecheck:test`,
+`npm run lint`, and `npm test`. Benchmarks are optional and use the same
+prerequisites: `npm run test:bench`. The existing 3D-rendering snapshot has an
+outdated header that Jest 30 rejects, so that benchmark currently fails.
+
+The package check inspects an npm dry run for missing exports, declarations or
+source-map sources, and for stale generated files. The package includes the
+TypeScript sources referenced by its JavaScript and declaration maps.
+TypeScript does not remove
+outputs for renamed or deleted sources. If the check reports stale files,
+`npm run clean:build` deletes `dist` only; rebuild afterward. The check itself
+does not delete files. Run it before packing manually, since `npm pack` alone
+does not run it.
+
+The pull-request validation workflow uses Node 22 and Temurin JDK 25 to run a
+clean install, build, package check, lint, test type-check, and the standard
+tests. Benchmarks are not included in that workflow.
+
+Release workflows run the same checks before pushing or publishing. Release
+versioning and recovery safeguards are still being modernized; see the
+[release workflow review](docs/research/release-workflow-review.md).
+
+The initial ESLint configuration checks a focused set of correctness rules; it
+does not yet enforce unused declarations or the TypeScript recommended rules.
+
+Source files live directly under `src/`, with transformation-specific helpers
+kept in the same file as their transformation. The published package import
+paths remain unchanged.
+
+For current transformation coverage and known limitations, see the
+[transformation inventory](docs/research/transformation-inventory.md).
+`CallHoister` is not implemented and reports failure. Its test checks that
+failure is reported; the constitution's passing smoke-test requirement remains
+unmet for this concrete transformation. `CallTreeInliner` reports failure when
+a call cannot be inlined, but may have made partial changes;
+`MallocHoister` stops before hoisting if its preliminary inlining fails, but
+can otherwise generate invalid code or change allocation behavior. See the
+[hoister limitations](docs/research/malloc-hoister-limitations.md); no safe
+input subset has yet been formally established.
+`AllocatorInliner.inlineAllocatorFunction` returns the number of calls actually
+inlined; it retains a function if any call fails and rejects unsupported
+allocator functions.
+`StructFlattener.flattenAll` throws on rebuild failure; `flattenByName` returns
+false when the named struct is missing or rebuilding fails. These failure
+signals replace previous success-shaped results.
 
 ## How to install
 
@@ -12,11 +71,55 @@ This package is [available on NPM](https://www.npmjs.com/package/@specs-feup/cla
 npm install @specs-feup/clava-code-transforms@latest
 ```
 
-If you want to use unstable and experimental features, use the `staging` or `nightly` tags instead, as they are both built using the most recent commit in the repository. Nightly builds are built automatically every day, while staging builds are built on-demand:
+The `nightly` tag provides prerelease builds when available:
 
 ```bash
 npm install @specs-feup/clava-code-transforms@nightly
 ```
+
+The nightly workflow runs daily at 06:00 UTC or through manual dispatch and
+publishes timestamped prereleases under `nightly`. Preview releases use a
+separate manual workflow and the `preview` tag. The existing `staging` tag is
+historical and is not modified by these workflows. Nightly rejects collisions
+and stale source, retains the packed artifact, and verifies both the `nightly`
+tag and published artifact integrity. These changes have not yet been verified
+in a hosted run. Independent registry publishers can still race with these
+checks; see the recovery guidance before retrying an uncertain publish.
+
+Numbered stable releases are manual. The first modernized release targets
+`1.9.0`; later releases can select a patch, minor, or major bump. This 1.x
+release intentionally includes the approved breaking default-strategy and
+failure-reporting changes, an exception to SemVer compatibility expectations.
+Consumers who cannot migrate should pin a compatible earlier version. Any other
+breaking changes still require approval. The workflow enforces a `1.9.0`
+minimum and
+validates and packs the release, pushes a commit and tag,
+then publishes under `latest`. Preflight checks published stable versions and
+Git tags, rechecks the registry before pushing and publishing, and pushes the
+commit and tag atomically. Both channels retain the exact tarball and npm pack
+metadata as a workflow artifact for 30 days. Publication failures and failed
+registry verification are reported as failures. Hosted verification and review
+of any other breaking changes remain outstanding; do not treat these workflows
+as release-ready. The full design and recovery steps are recorded in
+[release workflow review](docs/research/release-workflow-review.md).
+
+To recover an uncertain publish, download the original workflow artifact into
+`release-artifacts/` and authenticate npm using the normal configured
+mechanism; the `gh` CLI must also be authenticated to read repository
+information. For a stable release, check out its exact Git tag; for a nightly,
+check out the source commit recorded in the artifact. With a clean tracked
+worktree, run the matching command:
+
+```bash
+GITHUB_REPOSITORY=specs-feup/clava-code-transforms sh scripts/recover-stable.sh
+GITHUB_REPOSITORY=specs-feup/clava-code-transforms sh scripts/recover-nightly.sh
+```
+
+Run only the command for the affected channel. Recovery verifies the remote
+Git state and retained tarball before publishing an absent version; an existing
+version is accepted only if its channel and artifact integrity match. If the
+artifact is unavailable, the source is stale, or registry state is conflicting
+or uncertain, stop and investigate rather than rebuilding or changing tags.
 
 ## Available transformations
 
@@ -29,10 +132,16 @@ This package provides the following transformations and analysis passes:
   * Constant folding
   * Constant propagation
 * Function-level transformations
+  * Inlining and allocator inlining
   * Function outlining
   * Function voidification
+  * Function-pointer specialization (experimental)
 * Loop-level transformations
   * Loop iteration count annotation
+* C/C++ amalgamation
+
+See the [transformation inventory](docs/research/transformation-inventory.md)
+for all public exports, test coverage, and known limitations.
 
 ### Array flattening
 
@@ -46,6 +155,7 @@ int sum_matrix(int A[100][100]) {
             n += A[i][j];
         }
     }
+    return n;
 }
 
 // is transformed into...
@@ -56,6 +166,7 @@ int sum_matrix(int A[10000]) {
             n += A[i * 100 + j];
         }
     }
+    return n;
 }
 ```
 
@@ -75,6 +186,13 @@ console.log(`Flattened ${n} arrays in function ${fun.name}`);
 ```
 
 ### Struct flattening
+
+`LightStructFlattener` is the default. As a conservative allocation-safety
+boundary, it rejects selected functions containing `malloc`, `calloc`,
+`realloc`, `aligned_alloc`, or C++ `new` before flattening. It does not
+recognize every custom allocator, and its other transformations have known
+limitations; review generated code carefully. This changes the previous
+default: select the historical strategy explicitly to retain the old behavior.
 
 Flattens a struct variable/ref into separate variables/refs representing their fields, updating function calls and all expressions accordingly. If you use arrays of structs, you must ensure they are 1D (i.e., run the Array Flattening transformation beforehand if you need to):
 
@@ -123,9 +241,60 @@ Usage example:
 ```TypeScript
 import { StructFlattener } from "@specs-feup/clava-code-transforms/StructFlattener";
 
-const decomp = new StructFlattener(true /* false to enable silent mode*/);
-const structNames = decomp.decomposeAll();
+const decomp = new StructFlattener();
+const structNames = decomp.flattenAll();
 ```
+
+To explicitly select the historical implementation:
+
+```TypeScript
+import { StructFlattener } from "@specs-feup/clava-code-transforms/StructFlattener";
+import { LegacyStructDecomposer } from "@specs-feup/clava-code-transforms/LegacyStructDecomposer";
+
+const decomp = new StructFlattener(new LegacyStructDecomposer());
+const structNames = decomp.flattenAll();
+```
+
+### Same-TU function-pointer specialization
+
+**Experimental:** Safety checks do not cover all C/C++ constructs. Macro
+collisions, some calling conventions, and duplicate-definition cases remain
+unresolved; inspect and validate the generated code before relying on it.
+See the [specialization notes](docs/research/function-pointer-specialization.md).
+
+```TypeScript
+import { FunctionPointerSpecializer } from "@specs-feup/clava-code-transforms/FunctionPointerSpecializer";
+
+const specializedCalls = new FunctionPointerSpecializer().specialize();
+console.log(`Rewrote ${specializedCalls} eligible call(s)`);
+```
+
+The same transformation also supports scoped entry points:
+
+```TypeScript
+const specializer = new FunctionPointerSpecializer();
+
+specializer.specializeFile(fileJp);
+specializer.specializeFunction(higherOrderFunctionJp);
+specializer.specializeCall(concreteCallJp);
+```
+
+`specializeFile` limits work to functions and calls in the given file.
+`specializeFunction` specializes all eligible calls to that higher-order
+function. `specializeCall` validates and specializes only the supplied direct
+call. A subsequent invocation may be needed for additional function-pointer
+parameters at the same call. If rebuilding fails, the operation throws; earlier
+AST changes are not rolled back.
+
+The specializer clones same-translation-unit higher-order functions for
+concrete function arguments, removes the specialized parameter, rewrites
+eligible calls, and retains the generic function for dynamic or unsafe uses.
+It attempts to abstain from escaping, address-taken, equality-sensitive, stored,
+variadic, incompatible-signature, special-calling-convention, shadowed-target,
+and overloaded-target cases. Concrete target arguments must be function
+references, optionally parenthesized; casts on the indirect callee are
+rejected. The validation has not yet been exhaustively verified for all
+C/C++ constructs.
 
 ### Constant folding and propagation
 
